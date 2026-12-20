@@ -3,262 +3,92 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ألعاب مازن</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ألعاب مازن - كرة القدم</title>
 <style>
 *{box-sizing:border-box}
-body{
-margin:0;background:#080d20;color:white;
-font-family:Arial;text-align:center
-}
-header{padding:25px;background:#121d38}
-h1{color:#40e0ff}
-.games{display:flex;flex-wrap:wrap;justify-content:center}
-.card{
-background:#14213d;padding:20px;
-margin:12px auto;border-radius:18px;
-max-width:450px;width:94%
-}
-button{
-background:#1769ff;color:white;border:0;
-padding:12px 18px;border-radius:12px;
-font-size:16px;margin:5px;cursor:pointer
-}
-button:disabled{opacity:.5}
-input{padding:12px;border-radius:10px;width:130px}
-canvas{background:#050510;max-width:100%;border:2px solid #40e0ff}
-.board{
-display:grid;grid-template-columns:repeat(3,85px);
-justify-content:center;gap:7px;margin:20px
-}
-.cell{
-width:85px;height:85px;font-size:35px;
-background:#26395e
-}
-#question{font-size:20px}
-.hidden{display:none}
+body{margin:0;background:#071b12;color:white;font-family:Arial;text-align:center}
+header{background:#102c20;padding:20px;font-size:25px;font-weight:bold}
+.game{max-width:500px;margin:20px auto;padding:12px}
+canvas{width:100%;border:4px solid white;border-radius:12px;touch-action:none}
+.score{font-size:23px;margin:15px}
+button{background:#168bff;color:white;border:0;border-radius:12px;padding:14px 20px;font-size:18px;margin:5px}
 </style>
 </head>
 <body>
-
-<header>
-<h1>🎮 ألعاب مازن</h1>
-<p>أهلاً بيك في عالم الألعاب الممتعة!</p>
-</header>
-
-<div class="games">
-<div class="card">
-<h2>🧠 أسئلة عامة</h2>
-<button onclick="show('quiz')">العب الآن</button>
+<header>⚽ ألعاب مازن</header>
+<div class="game">
+<h2>تحدي كرة القدم</h2>
+<div class="score">
+الأهداف: <span id="goals">0</span>
+<br>المحاولات: <span id="shots">0</span>
 </div>
-<div class="card">
-<h2>🐍 لعبة الثعبان</h2>
-<button onclick="show('snake');startSnake()">العب الآن</button>
-</div>
-<div class="card">
-<h2>⭕ لعبة XO</h2>
-<button onclick="show('xo');resetXO()">العب الآن</button>
-</div>
-<div class="card">
-<h2>🔢 خمن الرقم</h2>
-<button onclick="show('guess');newGuess()">العب الآن</button>
-</div>
-</div>
-
-<section id="quiz" class="card hidden">
-<h2>🧠 أسئلة عامة</h2>
-<p id="question"></p>
-<div id="answers"></div>
-<p id="qscore">النقاط: 0</p>
-<button onclick="nextQuestion()">السؤال التالي</button>
-<button onclick="show('home')">الرئيسية</button>
-</section>
-
-<section id="snake" class="card hidden">
-<h2>🐍 الثعبان</h2>
-<p>النقاط: <span id="score">0</span></p>
-<canvas id="game" width="300" height="300"></canvas>
+<canvas id="field" width="400" height="500"></canvas>
 <div>
-<button onclick="direction='up'">⬆️</button><br>
-<button onclick="direction='right'">➡️</button>
-<button onclick="direction='down'">⬇️</button>
-<button onclick="direction='left'">⬅️</button>
+<button onclick="move(-1)">⬅️ يسار</button>
+<button onclick="shoot()">⚽ تسديد</button>
+<button onclick="move(1)">يمين ➡️</button>
 </div>
-<button onclick="startSnake()">إعادة اللعب</button>
-<button onclick="show('home')">الرئيسية</button>
-</section>
-
-<section id="xo" class="card hidden">
-<h2>⭕ XO ضد الكمبيوتر</h2>
-<p id="xostatus">دورك X</p>
-<div class="board" id="board"></div>
-<button onclick="resetXO()">إعادة اللعب</button>
-<button onclick="show('home')">الرئيسية</button>
-</section>
-
-<section id="guess" class="card hidden">
-<h2>🔢 خمن الرقم</h2>
-<p>خمن رقماً من 1 إلى 100</p>
-<input id="number" type="number" min="1" max="100">
-<button onclick="checkGuess()">تخمين</button>
-<p id="guessresult"></p>
-<p id="tries"></p>
-<button onclick="newGuess()">لعبة جديدة</button>
-<button onclick="show('home')">الرئيسية</button>
-</section>
-
+<button onclick="restart()">🔄 مباراة جديدة</button>
+<h3 id="message">حاول تسجيل هدف!</h3>
+</div>
 <script>
-function show(id){
-document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));
-if(id!=='home')document.getElementById(id).classList.remove('hidden');
-else document.querySelectorAll('.games').forEach(x=>x.style.display='flex');
-if(id==='home')document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));
-else document.querySelectorAll('.games').forEach(x=>x.style.display='none');
-}
+const c=document.getElementById("field");
+const ctx=c.getContext("2d");
+let px=200,bx=200,by=390,kx=200;
+let goals=0,shots=0,active=false;
 
-// QUIZ
-const questions=[
-["ما عاصمة مصر؟",["القاهرة","الإسكندرية","أسوان"],0],
-["كم عدد أيام الأسبوع؟",["5","7","9"],1],
-["ما أكبر كوكب؟",["الأرض","المريخ","المشتري"],2],
-["ما لون السماء غالباً؟",["أزرق","أخضر","أحمر"],0],
-["كم يساوي 5 × 5؟",["10","20","25"],2],
-["ما الحيوان المعروف بملك الغابة؟",["الأسد","الحصان","الأرنب"],0]
-];
-let qi=0,qs=0;
-function nextQuestion(){
-let q=questions[qi];
-document.getElementById('question').textContent=q[0];
-let box=document.getElementById('answers');
-box.innerHTML='';
-q[1].forEach((a,i)=>{
-let b=document.createElement('button');
-b.textContent=a;
-b.onclick=()=>{
-if(i===q[2]){qs++;alert('إجابة صحيحة 🎉')}
-else alert('إجابة غير صحيحة');
-document.getElementById('qscore').textContent='النقاط: '+qs;
-box.querySelectorAll('button').forEach(x=>x.disabled=true);
-};
-box.appendChild(b);
-});
-qi=(qi+1)%questions.length;
+function draw(){
+ctx.clearRect(0,0,400,500);
+ctx.fillStyle="#168b42";ctx.fillRect(0,0,400,500);
+ctx.strokeStyle="white";ctx.lineWidth=3;
+ctx.strokeRect(10,10,380,480);
+ctx.beginPath();ctx.moveTo(10,250);ctx.lineTo(390,250);ctx.stroke();
+ctx.beginPath();ctx.arc(200,250,55,0,7);ctx.stroke();
+ctx.strokeRect(110,10,180,65);
+ctx.fillStyle="#ffcc33";ctx.fillRect(kx-27,35,54,25);
+ctx.fillStyle="#168bff";
+ctx.beginPath();ctx.arc(px,420,20,0,7);ctx.fill();
+ctx.fillStyle="white";
+ctx.beginPath();ctx.arc(bx,by,11,0,7);ctx.fill();
+ctx.fillStyle="black";
+ctx.beginPath();ctx.arc(bx,by,4,0,7);ctx.fill();
 }
-nextQuestion();
-
-// XO
-let cells=Array(9).fill('');
-function resetXO(){
-cells=Array(9).fill('');
-drawXO();
-document.getElementById('xostatus').textContent='دورك X';
+function move(d){
+if(active)return;
+px=Math.max(40,Math.min(360,px+d*25));
+bx=px;draw();
 }
-function drawXO(){
-let board=document.getElementById('board');
-board.innerHTML='';
-cells.forEach((v,i)=>{
-let b=document.createElement('button');
-b.className='cell';b.textContent=v;
-b.onclick=()=>moveXO(i);
-board.appendChild(b);
-});
-}
-function winner(){
-for(let [a,b,c] of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]){
-if(cells[a]&&cells[a]===cells[b]&&cells[a]===cells[c])return cells[a];
-}
-return cells.every(Boolean)?'draw':null;
-}
-function moveXO(i){
-if(cells[i]||winner())return;
-cells[i]='X';
-if(winner()){endXO();return}
-let empty=cells.map((v,i)=>v===''?i:-1).filter(i=>i>=0);
-if(empty.length){
-let pick=empty[Math.floor(Math.random()*empty.length)];
-cells[pick]='O';
-}
-drawXO();
-if(winner())endXO();
-}
-function endXO(){
-drawXO();
-let w=winner();
-document.getElementById('xostatus').textContent=
-w==='draw'?'تعادل!':w==='X'?'مبروك فزت! 🎉':'الكمبيوتر فاز!';
-}
-
-// GUESS
-let secret,attempts;
-function newGuess(){
-secret=Math.floor(Math.random()*100)+1;
-attempts=0;
-document.getElementById('number').value='';
-document.getElementById('guessresult').textContent='ابدأ التخمين!';
-document.getElementById('tries').textContent='';
-}
-function checkGuess(){
-let n=Number(document.getElementById('number').value);
-if(!n||n<1||n>100){alert('اكتب رقم من 1 إلى 100');return}
-attempts++;
-let result=document.getElementById('guessresult');
-if(n===secret)result.textContent='🎉 مبروك! خمنت الرقم الصحيح!';
-else result.textContent=n<secret?'الرقم أكبر ⬆️':'الرقم أصغر ⬇️';
-document.getElementById('tries').textContent='عدد المحاولات: '+attempts;
-}
-
-// SNAKE
-const canvas=document.getElementById('game');
-const ctx=canvas.getContext('2d');
-let snake,food,direction,timer,points;
-function startSnake(){
+function shoot(){
+if(active)return;
+active=true;shots++;
+document.getElementById("shots").textContent=shots;
+kx=100+Math.random()*200;
+let timer=setInterval(()=>{
+by-=10;
+if(by<=75){
 clearInterval(timer);
-snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
-food={x:15,y:15};
-direction='right';points=0;
-document.getElementById('score').textContent=0;
-timer=setInterval(tick,130);
-drawSnake();
+if(Math.abs(bx-kx)>38){
+goals++;
+document.getElementById("message").textContent="⚽ جوووول!";
+}else{
+document.getElementById("message").textContent="الحارس صد الكرة!";
 }
-function drawSnake(){
-ctx.fillStyle='#050510';ctx.fillRect(0,0,300,300);
-ctx.fillStyle='#00e0ff';
-snake.forEach(p=>ctx.fillRect(p.x*15,p.y*15,14,14));
-ctx.fillStyle='#ff4055';
-ctx.fillRect(food.x*15,food.y*15,14,14);
+document.getElementById("goals").textContent=goals;
+by=390;bx=px;active=false;draw();
 }
-function tick(){
-let h={...snake[0]};
-if(direction==='right')h.x++;
-if(direction==='left')h.x--;
-if(direction==='up')h.y--;
-if(direction==='down')h.y++;
-if(h.x<0||h.x>=20||h.y<0||h.y>=20||
-snake.some(p=>p.x===h.x&&p.y===h.y)){
-clearInterval(timer);alert('انتهت اللعبة! نقاطك: '+points);return;
+draw();
+},30);
 }
-snake.unshift(h);
-if(h.x===food.x&&h.y===food.y){
-points+=10;
-document.getElementById('score').textContent=points;
-food={x:Math.floor(Math.random()*20),y:Math.floor(Math.random()*20)};
-}else snake.pop();
-drawSnake();
+function restart(){
+goals=0;shots=0;px=200;bx=200;by=390;kx=200;
+active=false;
+document.getElementById("goals").textContent=0;
+document.getElementById("shots").textContent=0;
+document.getElementById("message").textContent="مباراة جديدة!";
+draw();
 }
-document.addEventListener('keydown',e=>{
-let d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];
-if(d)direction=d;
-});
-let sx=0,sy=0;
-canvas.addEventListener('touchstart',e=>{
-sx=e.touches[0].clientX;sy=e.touches[0].clientY;
-});
-canvas.addEventListener('touchend',e=>{
-let dx=e.changedTouches[0].clientX-sx;
-let dy=e.changedTouches[0].clientY-sy;
-if(Math.abs(dx)>Math.abs(dy))direction=dx>0?'right':'left';
-else direction=dy>0?'down':'up';
-});
+draw();
 </script>
 </body>
 </html>
